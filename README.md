@@ -1,155 +1,79 @@
-# 📝 To-Do List Application
+# To Do — React Frontend
 
-A full-stack To-Do List application built using **Spring Boot**, **React**, and **MySQL**. It allows users to manage daily tasks by creating, updating, deleting, and marking them as completed.
+A Microsoft To Do–style frontend built with React + Vite, wired to your Spring Boot
+backend from `demo.zip` (endpoints on `http://localhost:8484`).
 
-## 🚀 Features
+## Views
 
-- ➕ Add new tasks
-- ✏️ Update existing tasks
-- ✅ Mark tasks as completed
-- 📋 View all tasks
-- 📂 View completed tasks
-- ⏳ View pending tasks
-- 🗑️ Delete tasks
-- 🔄 RESTful API integration
-- 🌐 React frontend with Spring Boot backend
+- **My Day** — tasks created today (`GET /progress`)
+- **Tasks** — all incomplete tasks (`GET /NotCompletedTask`), with a collapsible
+  "Completed" section
+- **Completed** — all completed tasks (`GET /completedtask`)
 
----
+Each task can be checked off, edited inline (click the text), or deleted.
 
-## 🛠️ Tech Stack
+## Run it
 
-### Backend
-- Java 21
-- Spring Boot
-- Spring Data JPA
-- Hibernate
-- MySQL
-- Maven
-
-### Frontend
-- React.js
-- JavaScript
-- HTML
-- CSS
-- Fetch API
-
-### Database
-- MySQL
-
----
-
-## 📁 Project Structure
-
-```
-Backend/
- ├── Controller
- ├── Service
- ├── Repository
- ├── Entity
- ├── Configuration
- └── Resources
-
-Frontend/
- ├── Components
- ├── Pages
- ├── CSS
- └── API Calls
-```
-
----
-
-## ⚙️ Backend Setup
-
-### Clone the repository
-
-```bash
-git clone https://github.com/your-username/your-repository.git
-```
-
-### Configure MySQL
-
-Create a database named:
-
-```
-finishers
-```
-
-Update `application.properties` with your MySQL username and password.
-
-```properties
-spring.datasource.url=jdbc:mysql://localhost:3306/finishers
-spring.datasource.username=YOUR_USERNAME
-spring.datasource.password=YOUR_PASSWORD
-```
-
-### Run Backend
-
-```bash
-mvn spring-boot:run
-```
-
-Backend runs on
-
-```
-http://localhost:8484
-```
-
----
-
-## 💻 Frontend Setup
-
-Install dependencies
 ```bash
 npm install
-```
-Run React application
-
-```bash
 npm run dev
 ```
-Frontend usually runs on
+
+Opens at `http://localhost:5173`. The API base URL is set in `.env`
+(`VITE_API_URL=http://localhost:8484`) — change it if your backend runs elsewhere.
+
+## ⚠️ Required backend change: enable CORS
+
+Your Spring Boot controller currently has no CORS configuration, so the browser will
+block requests from `localhost:5173` to `localhost:8484`. Add this class to your
+Spring Boot project (e.g. `src/main/java/com/example/demo/config/CorsConfig.java`):
+
+```java
+package com.example.demo.config;
+
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.web.servlet.config.annotation.CorsRegistry;
+import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
+
+@Configuration
+public class CorsConfig {
+    @Bean
+    public WebMvcConfigurer corsConfigurer() {
+        return new WebMvcConfigurer() {
+            @Override
+            public void addCorsMappings(CorsRegistry registry) {
+                registry.addMapping("/**")
+                        .allowedOrigins("http://localhost:5173")
+                        .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS");
+            }
+        };
+    }
+}
 ```
-http://localhost:5173
+
+Then restart the Spring Boot app.
+
+## Known API limitations (from the backend as provided)
+
+- There's no "un-complete" endpoint — once a task is marked done via `/donetask/{id}`,
+  it can't be reverted from the UI (the checkbox becomes disabled after completion).
+- Task text is passed as a URL path variable (`/addtask/{s}`, `/updatetask/{id}/{s}`),
+  so it's URL-encoded on the frontend. Very long task text could hit URL length limits.
+- `/progress` returns tasks where `date = CURDATE()`, i.e. tasks *created* today — it's
+  used here to power the "My Day" view.
+
+## Project structure
+
 ```
----
-
-## 📡 REST API Endpoints
-
-| Method | Endpoint | Description |
-|---------|----------|-------------|
-| GET | `/addtask/{task}` | Add a new task |
-| POST | `/updatetask/{id}/{task}` | Update task |
-| POST | `/donetask/{id}` | Mark task as completed |
-| POST | `/deletetask/{id}` | Delete task |
-| GET | `/progress` | View all tasks |
-| GET | `/completedtask` | View completed tasks |
-| GET | `/NotCompletedTask` | View pending tasks |
-
----
-
-## 🎯 Future Improvements
-
-- User Authentication
-- JWT Security
-- Search Tasks
-- Task Categories
-- Due Dates
-- Priority Levels
-- Responsive UI
-- Docker Deployment
-
----
-
-## 👨‍💻 Author
-
-**Prem Singh Shekhawat**
-
-GitHub: https://github.com/your-username
-
-LinkedIn: https://linkedin.com/in/your-profile
-
----
-
-## ⭐ If you like this project
-
-Please consider giving it a ⭐ on GitHub.
+src/
+  api.js                 → all fetch calls, one per backend endpoint
+  App.jsx                → view state + data loading
+  components/
+    Sidebar.jsx
+    Header.jsx
+    TaskList.jsx
+    TaskItem.jsx
+    AddTaskBar.jsx
+  index.css
+```
